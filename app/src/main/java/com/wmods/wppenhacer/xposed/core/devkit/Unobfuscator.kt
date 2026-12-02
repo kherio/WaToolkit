@@ -463,14 +463,35 @@ object Unobfuscator {
     fun loadTabFragmentMethod(classLoader: ClassLoader): Method {
         return UnobfuscatorCache.getInstance().getMethod(classLoader) {
             val clsFrag = ReflectionUtils.findClass(
-                "com.whatsapp.conversationslist.ConversationsFragment",
-                classLoader
-            )
-            Arrays.stream(clsFrag.declaredMethods).parallel()
-                .filter { m -> m.parameterTypes.isEmpty() && m.returnType == MutableList::class.java }
-                .findFirst()
-                .orElse(null) ?: throw Exception("TabFragment method not found")
+                "com.whatsapp.conversationslist.ConversationsFragment", classLoader)
+            // Older builds declare it in ConversationsFragment; 2.26.46+ moved it to a
+            // superclass. Walk up the chain and skip methods that merely implement an
+            // interface (thin delegates).
+            var cls: Class<*>? = clsFrag
+            var found: Method? = null
+            while (cls != null && cls != Any::class.java && found == null) {
+                val candidates = cls.declaredMethods.filter { m ->
+                    m.parameterTypes.isEmpty() && m.returnType == MutableList::class.java &&
+                        !java.lang.reflect.Modifier.isStatic(m.modifiers)
+                }
+                found = candidates.firstOrNull { m -> !implementsInterfaceMethod(cls!!, m) }
+                    ?: candidates.firstOrNull()
+                cls = cls.superclass
+            }
+            found ?: throw Exception("TabFragment method not found")
         }
+    }
+
+    private fun implementsInterfaceMethod(cls: Class<*>, m: Method): Boolean {
+        val queue = ArrayDeque<Class<*>>()
+        var c: Class<*>? = cls
+        while (c != null) { queue.addAll(c.interfaces); c = c.superclass }
+        while (queue.isNotEmpty()) {
+            val i = queue.removeFirst()
+            if (i.declaredMethods.any { it.name == m.name && it.parameterTypes.isEmpty() }) return true
+            queue.addAll(i.interfaces)
+        }
+        return false
     }
 
     @Throws(Exception::class)
