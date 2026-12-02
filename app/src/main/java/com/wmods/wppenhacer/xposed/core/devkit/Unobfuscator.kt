@@ -2994,6 +2994,39 @@ object Unobfuscator {
     }
 
     /**
+     * WhatsApp 2.26.46+: the pin maximum comes from a small no-argument method that returns 20
+     * (WhatsApp Plus) or 3, called from the routine that pins the chats. It is located as the
+     * int method using the numbers 3 and 20 that the pin routine invokes.
+     */
+    @Throws(Exception::class)
+    @JvmStatic
+    fun loadPinMaxMethod(classLoader: ClassLoader): Method {
+        return UnobfuscatorCache.getInstance().getMethod(classLoader) {
+            val helper = loadPinHelperMethod(classLoader)
+            val helperData = bridge.getMethodData(helper)
+                ?: throw NoSuchMethodException("PinMax method not found")
+            val candidates = bridge.findMethod {
+                matcher {
+                    paramCount = 0
+                    returnType(Int::class.java)
+                    addUsingNumber(3)
+                    addUsingNumber(20)
+                }
+            }.map { it.getMethodInstance(classLoader) }.toSet()
+            for (invoke in helperData.invokes) {
+                if (!invoke.isMethod) continue
+                val called = try {
+                    invoke.getMethodInstance(classLoader)
+                } catch (_: Throwable) {
+                    continue
+                }
+                if (called in candidates) return@getMethod called
+            }
+            throw NoSuchMethodException("PinMax method not found")
+        }
+    }
+
+    /**
      * Routine that pins the selected chats ("ConversationPinHelper/pinSelectedJids"). In
      * WhatsApp 2.26.39+ the maximum (3, or 20 with WhatsApp Plus) is a constant inside it.
      */

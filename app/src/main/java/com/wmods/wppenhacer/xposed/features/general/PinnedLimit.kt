@@ -138,6 +138,20 @@ class PinnedLimit(
             logDebug(t)
         }
 
+        // WhatsApp 2.26.46+: the maximum comes from a small method returning 20 with Plus, or 3.
+        try {
+            val pinMax = Unobfuscator.loadPinMaxMethod(classLoader)
+            logDebug("[Pinned Limit] pinMax", pinMax)
+            pinMax.hook {
+                replaceAny {
+                    logOnce("pinMax")
+                    PINNED_LIMIT_ENABLED
+                }
+            }
+        } catch (t: Throwable) {
+            logDebug(t)
+        }
+
         val pinnedFilterMethod = Unobfuscator.loadPinnedFilterMethod(classLoader)
         logDebug("[Pinned Limit] filter", pinnedFilterMethod)
         pinnedFilterMethod.hook {
