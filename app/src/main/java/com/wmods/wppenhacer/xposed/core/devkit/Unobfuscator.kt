@@ -1269,12 +1269,13 @@ object Unobfuscator {
     @JvmStatic
     fun loadOriginalMessageKey(loader: ClassLoader): Method {
         return UnobfuscatorCache.getInstance().getMethod(loader) {
-            findFirstMethodUsingStrings(
-                loader,
-                StringMatchType.Contains,
-                "FMessageUtil/getOriginalMessageKeyIfEdited"
-            )
-                ?: throw RuntimeException("MessageEdit method not found")
+            // 2.26.46 renamed the log string of this helper.
+            listOf(
+                "FMessageUtil/getOriginalMessageKeyIfEdited",
+                "ReferentialMessageUtil/getOriginalKeyIfAlreadyLoaded"
+            ).firstNotNullOfOrNull {
+                findFirstMethodUsingStrings(loader, StringMatchType.Contains, it)
+            } ?: throw RuntimeException("OriginalMessageKey method not found")
         }
     }
 
