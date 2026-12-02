@@ -53,7 +53,13 @@ class FMessageWpp(fMessage: Any?) {
                 deviceJidField =
                     ReflectionUtils.findFieldUsingFilter(TYPE) { field -> field.type == deviceJidClass }
                 mediaTypeField = Unobfuscator.loadMediaTypeField(classLoader)
-                getOriginalMessageKey = Unobfuscator.loadOriginalMessageKey(classLoader)
+                // Optional: a failure here must not stop the fields below from loading.
+                getOriginalMessageKey = try {
+                    Unobfuscator.loadOriginalMessageKey(classLoader)
+                } catch (e: Throwable) {
+                    YukiLog.log(e)
+                    null
+                }
                 abstractMediaMessageClass = Unobfuscator.loadAbstractMediaMessageClass(classLoader)
                 broadcastField = Unobfuscator.loadBroadcastTagField(classLoader)
                 timestampField = Unobfuscator.loadFmessageTimestampField(classLoader)
@@ -120,7 +126,19 @@ class FMessageWpp(fMessage: Any?) {
     }
 
     val originalKey: Key by lazy {
-        Key(getOriginalMessageKey?.invoke(fmessage), this)
+        val method = getOriginalMessageKey
+        val raw = try {
+            when {
+                method == null -> null
+                java.lang.reflect.Modifier.isStatic(method.modifiers) && method.parameterCount == 1 -> method.invoke(null, fmessage)
+                method.parameterCount == 0 && method.declaringClass.isInstance(fmessage) -> method.invoke(fmessage)
+                else -> null
+            }
+        } catch (e: Exception) {
+            YukiLog.log(e)
+            null
+        }
+        Key(raw ?: keyMessage?.get(fmessage), this)
     }
 
     val isBroadcast: Boolean
