@@ -618,4 +618,8 @@
     <string name="chat_picker_count">%d chats seleccionados</string>
     <string name="chat_picker_search">Buscar</string>
     <string name="chat_picker_empty">La lista de chats aún no está disponible. Fuerza el cierre de WhatsApp y ábrelo de nuevo con el módulo activo (carga el módulo al arrancar) y vuelve aquí.</string>
+    <string name="compat_channel">Problemas de WaToolkit</string>
+    <string name="compat_notif_title">Puede que algunas funciones no vayan en WhatsApp %1$s</string>
+    <string name="compat_notif_text">No se han podido cargar: %1$s</string>
+    <string name="compat_notif_more">y %1$d más</string>
 </resources>

@@ -673,4 +673,8 @@
     <string name="chat_picker_count">%d chats selected</string>
     <string name="chat_picker_search">Search</string>
     <string name="chat_picker_empty">The chat list is not available yet. Force-stop WhatsApp and open it again with the module active (it loads the module on start), then come back.</string>
+    <string name="compat_channel">WaToolkit problems</string>
+    <string name="compat_notif_title">Some features may not work on WhatsApp %1$s</string>
+    <string name="compat_notif_text">Could not load: %1$s</string>
+    <string name="compat_notif_more">and %1$d more</string>
 </resources>
