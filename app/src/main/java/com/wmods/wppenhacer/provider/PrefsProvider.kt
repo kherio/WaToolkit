@@ -24,8 +24,9 @@ class PrefsProvider : ContentProvider() {
         if (method == METHOD_PUT_DIAGNOSTICS) {
             if (arg == null || arg.length > MAX_DIAGNOSTICS_CHARS || !CallerGuard.isCallerAllowed(context)) return null
             return try {
-                org.json.JSONObject(arg) // reject anything that is not valid JSON
+                val json = org.json.JSONObject(arg) // reject anything that is not valid JSON
                 DiagnosticsReport.file(context).writeText(arg)
+                com.wmods.wppenhacer.toolkit.CompatNotifier.onReport(context, json)
                 Bundle()
             } catch (_: Exception) {
                 null
